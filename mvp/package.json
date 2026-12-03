@@ -1,5 +1,8 @@
 {
   "name": "fight-ranking-mvp",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "redis": "^6.4.0"
+  }
 }

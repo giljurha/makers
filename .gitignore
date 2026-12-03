@@ -2,3 +2,5 @@
 
 # Vercel이 만드는 연결 정보 폴더
 mvp/.vercel/
+
+node_modules/

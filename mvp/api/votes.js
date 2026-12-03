@@ -1,9 +1,10 @@
 // 팬 투표 중간 프로그램 (Vercel Function, 주소: /api/votes)
 // - GET  /api/votes                         → 선수별 ▲▼ 투표 수
 // - POST /api/votes {fighter, direction}    → 한 표 더하고, 그 선수의 새 투표 수를 돌려줌
-// 투표 수는 Upstash Redis에 저장. 비밀번호(토큰)는 Vercel 환경변수에만 둠:
-//   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
-//   (Vercel의 Upstash 연동으로 만들면 KV_REST_API_URL, KV_REST_API_TOKEN 이름으로 들어와도 됨)
+// 투표 수는 직접 만든 Redis에 저장. 접속 주소(비밀번호 포함)는 Vercel 환경변수에만 둠:
+//   REDIS_URL  예: redis://default:비밀번호@호스트:6379  (TLS면 rediss://)
+
+import { createClient } from "redis";
 
 // 페이지(index.html)의 선수 명단과 같아야 함. 명단에 없는 이름은 받지 않음
 const FIGHTERS = ["정한국", "카밀", "난딘에르덴", "박시원", "박어진", "문기범", "권아솔", "김정균"];
@@ -19,28 +20,40 @@ const json = (body, status = 200) =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-/** Upstash REST 파이프라인: 명령 여러 개를 한 번에 보내고 결과 배열을 받음 */
-async function redis(commands) {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) throw new Error("Redis 연결 정보가 없습니다 (환경변수 확인)");
-  const res = await fetch(`${url.replace(/\/$/, "")}/pipeline`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(commands),
-  });
-  if (!res.ok) throw new Error(`Redis 응답 오류 ${res.status}`);
-  const rows = await res.json();
-  const failed = rows.find((r) => r.error);
-  if (failed) throw new Error(`Redis 명령 오류: ${failed.error}`);
-  return rows.map((r) => r.result);
+// 함수가 따뜻할 때(연속 호출)는 연결을 다시 쓰도록 바깥에 둠
+let clientPromise;
+
+function getClient() {
+  if (!clientPromise) {
+    const url = process.env.REDIS_URL;
+    if (!url) throw new Error("Redis 연결 정보가 없습니다 (REDIS_URL 확인)");
+    const client = createClient({ url, socket: { connectTimeout: 5000 } });
+    client.on("error", (e) => console.error("Redis 오류", e.message));
+    clientPromise = client.connect().then(() => client).catch((e) => {
+      clientPromise = undefined; // 다음 요청에서 다시 연결 시도
+      throw e;
+    });
+  }
+  return clientPromise;
 }
 
-/** HGETALL 결과([필드, 값, 필드, 값...])를 {필드: 숫자}로 */
-function toCounts(flat) {
-  const out = {};
-  for (let i = 0; i + 1 < (flat?.length ?? 0); i += 2) out[flat[i]] = Number(flat[i + 1]) || 0;
-  return out;
+/** 명령 여러 개를 한 번에 보내고 결과 배열을 받음 (같은 연결로 묶여서 감) */
+async function redis(commands) {
+  const client = await getClient();
+  return Promise.all(commands.map((c) => client.sendCommand(c.map(String))));
+}
+
+/** HGETALL 결과를 {선수: 숫자}로. 연결 방식에 따라 [필드, 값, ...] 배열, Map, 객체로 올 수 있음 */
+function toCounts(reply) {
+  let pairs = [];
+  if (Array.isArray(reply)) {
+    for (let i = 0; i + 1 < reply.length; i += 2) pairs.push([reply[i], reply[i + 1]]);
+  } else if (reply instanceof Map) {
+    pairs = [...reply.entries()];
+  } else if (reply && typeof reply === "object") {
+    pairs = Object.entries(reply);
+  }
+  return Object.fromEntries(pairs.map(([k, v]) => [String(k), Number(String(v)) || 0]));
 }
 
 async function getAll() {
