@@ -1,0 +1,4 @@
+# Netlify 설정: 이 폴더(mvp)를 그대로 올리고, 투표 중간 프로그램은 netlify/functions 에 있음
+[build]
+  publish = "."
+  functions = "netlify/functions"

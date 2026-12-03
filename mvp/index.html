@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>라이트급 통합 랭킹 · 이 순서 동의해요?</title>
+<meta name="description" content="블랙컴뱃·로드FC 라이트급 선수 8명을 한 줄로 세웠어요. 순위가 틀렸다면 투표해 주세요.">
+<style>
+  :root {
+    --bg: #0f1012;
+    --card: #191b1f;
+    --line: #2a2d33;
+    --text: #f2f2f2;
+    --muted: #9aa0a8;
+    --accent: #e5483b;
+    --up: #3fbf7f;
+    --down: #e5483b;
+    --gold: #e8b04a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; }
+  header .tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+    color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 2px 8px;
+  }
+  h1 { font-size: 28px; line-height: 1.25; margin: 12px 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 8px; }
+  .note {
+    font-size: 13px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 16px 0 24px;
+  }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li {
+    display: grid; grid-template-columns: 44px 1fr; gap: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  }
+  .rank { font-size: 26px; font-weight: 800; text-align: center; color: var(--muted); }
+  li.champ .rank { color: var(--gold); }
+  .name { font-size: 18px; font-weight: 700; }
+  .nick { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 6px; font-size: 14px; }
+  .org { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2a2d33; }
+  .org.bc { color: #ff8a7f; }
+  .org.rf { color: #7fb6ff; }
+  .record { font-variant-numeric: tabular-nums; }
+  .record.unknown { color: var(--muted); }
+  .memo { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .vote { display: flex; gap: 8px; }
+  .vote button {
+    flex: 1; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    padding: 8px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text);
+  }
+  .vote button.up:hover, .vote button.up:focus-visible { border-color: var(--up); color: var(--up); }
+  .vote button.down:hover, .vote button.down:focus-visible { border-color: var(--down); color: var(--down); }
+  .vote button:disabled { cursor: default; color: var(--muted); border-color: var(--line); }
+  .vote button .count { font-variant-numeric: tabular-nums; opacity: .85; }
+  .vote-msg { font-size: 13px; color: var(--muted); margin: 6px 0 0; min-height: 1em; }
+  footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">라이트급 · 베타</span>
+    <h1>블랙컴뱃 vs 로드FC,<br>한 줄로 세워 봤습니다</h1>
+    <p class="lead">단체가 달라서 붙어 본 적 없는 선수들, 그래서 순위를 직접 정했어요. 이 순서, 동의해요?</p>
+  </header>
+
+  <p class="note">
+    지금 순위는 운영자가 정한 <b>시작 순위</b>예요. 두 단체 챔피언을 맨 위에 두고, 그다음은 각 단체 랭킹 순서대로 놓았어요.
+    틀렸다 싶으면 <b>▲ 더 높아야 / ▼ 더 낮아야</b>를 눌러 주세요. 누르면 바로 한 표가 올라가요. 투표를 모아서 다음 순위에 반영할게요.
+  </p>
+
+  <ol id="ranking"></ol>
+  <p class="note" id="load-error" hidden>지금까지의 투표 수를 불러오지 못했어요. 그래도 투표는 해 볼 수 있어요.</p>
+
+  <footer>
+    <p>전적은 2026-12-03에 인터넷 자료로 확인했어요. 출처마다 조금 다를 수 있어요. 틀린 곳을 알려 주면 고칠게요.</p>
+    <p>출처: <a href="https://mmablack.co.kr" target="_blank" rel="noopener">MMA Black</a>,
+      <a href="https://namu.wiki/w/%EB%B8%94%EB%9E%99%EC%BB%B4%EB%B1%83%20%EB%9E%AD%ED%82%B9" target="_blank" rel="noopener">나무위키 블랙컴뱃 랭킹</a>,
+      <a href="https://sports.khan.co.kr/article/202604031834003" target="_blank" rel="noopener">스포츠경향</a></p>
+  </footer>
+</div>
+
+<script>
+  const fighters = [
+    { name: "정한국", nick: "캡틴 코리아", org: "블랙컴뱃", record: "14-11-2", memo: "블랙컴뱃 라이트급 챔피언", champ: true },
+    { name: "카밀", nick: "", org: "로드FC", record: "", memo: "로드FC 라이트급 챔피언 (2026년 봄 기사 기준)", champ: true },
+    { name: "난딘에르덴", nick: "수부타이", org: "블랙컴뱃", record: "19-11-0", memo: "블랙컴뱃 랭킹 1위 · 몽골" },
+    { name: "박시원", nick: "", org: "로드FC", record: "", memo: "전 로드FC 라이트급 챔피언" },
+    { name: "박어진", nick: "영보스", org: "블랙컴뱃", record: "10-2-1", memo: "블랙컴뱃 랭킹 2위" },
+    { name: "문기범", nick: "직쏘", org: "블랙컴뱃", record: "14-9-0", memo: "전 블랙컴뱃 라이트급 챔피언" },
+    { name: "권아솔", nick: "", org: "로드FC", record: "21-14-0", memo: "로드FC 라이트급" },
+    { name: "김정균", nick: "곰주먹", org: "블랙컴뱃", record: "4-4-0", memo: "블랙컴뱃 라이트급" },
+  ];
+
+  // 같은 브라우저에서는 선수마다 한 번만 (마음먹으면 여러 번 가능 → 결과는 "대략의 반응"으로 읽기)
+  // 브라우저 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서도 랭킹은 보이게
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const voted = (name) => store.get("voted:" + name);
+  const LABEL = { up: "더 높아야 한다", down: "더 낮아야 한다" };
+  const API = "/api/votes";
+
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  // 선수별 화면 조각: 투표 수 숫자, 버튼, 안내 문구
+  const rows = {};
+
+  function setCounts(name, counts) {
+    const r = rows[name];
+    if (!r) return;
+    if (typeof counts.up === "number") r.count.up.textContent = counts.up;
+    if (typeof counts.down === "number") r.count.down.textContent = counts.down;
+  }
+
+  function lock(name, direction) {
+    const r = rows[name];
+    r.buttons.forEach((b) => (b.disabled = true));
+    r.msg.textContent = `투표했어요: "${LABEL[direction]}"`;
+  }
+
+  async function vote(name, direction) {
+    const r = rows[name];
+    const before = Number(r.count[direction].textContent) || 0;
+    // 누르자마자 숫자를 올리고, 서버 답이 오면 진짜 숫자로 맞춤
+    r.count[direction].textContent = before + 1;
+    lock(name, direction);
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fighter: name, direction }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "투표가 안 들어갔어요");
+      setCounts(name, data);
+      store.set("voted:" + name, direction);
+      r.msg.textContent = `투표 고마워요! "${LABEL[direction]}"에 한 표 넣었어요.`;
+    } catch (e) {
+      r.count[direction].textContent = before;
+      r.buttons.forEach((b) => (b.disabled = false));
+      r.msg.textContent = `앗, 투표가 안 들어갔어요. ${e.message && e.message !== "투표가 안 들어갔어요" ? e.message : "잠시 뒤 다시 눌러 주세요"}.`;
+    }
+  }
+
+  const list = document.getElementById("ranking");
+  fighters.forEach((f, i) => {
+    const li = el("li", f.champ ? "champ" : "");
+    li.append(el("div", "rank", String(i + 1)));
+
+    const body = el("div");
+    const name = el("div", "name", f.name);
+    if (f.nick) name.append(el("span", "nick", f.nick));
+    body.append(name);
+
+    const meta = el("div", "meta");
+    meta.append(el("span", "org " + (f.org === "블랙컴뱃" ? "bc" : "rf"), f.org));
+    meta.append(f.record
+      ? el("span", "record", f.record.replace(/^(\d+)-(\d+)-(\d+)$/, "$1승 $2패 $3무"))
+      : el("span", "record unknown", "전적 확인 중"));
+    body.append(meta);
+    body.append(el("p", "memo", f.memo));
+
+    const box = el("div", "vote");
+    const msg = el("p", "vote-msg");
+    msg.setAttribute("aria-live", "polite");
+    const count = {};
+    const buttons = [["up", "▲ 더 높아야"], ["down", "▼ 더 낮아야"]].map(([dir, label]) => {
+      const b = el("button", dir, label + " ");
+      b.type = "button";
+      b.setAttribute("aria-label", `${f.name} 순위 ${LABEL[dir]}`);
+      count[dir] = el("span", "count", "–");
+      b.append(count[dir]);
+      b.addEventListener("click", () => vote(f.name, dir));
+      box.append(b);
+      return b;
+    });
+    rows[f.name] = { buttons, msg, count };
+    if (voted(f.name)) lock(f.name, voted(f.name));
+    body.append(box, msg);
+
+    li.append(body);
+    list.append(li);
+  });
+
+  // 처음 열 때 지금까지의 투표 수 불러오기
+  fetch(API)
+    .then((res) => (res.ok ? res.json() : Promise.reject()))
+    .then((all) => Object.entries(all).forEach(([name, c]) => setCounts(name, c)))
+    .catch(() => {
+      document.getElementById("load-error").hidden = false;
+      fighters.forEach((f) => setCounts(f.name, { up: 0, down: 0 }));
+    });
+</script>
+</body>
+</html>
