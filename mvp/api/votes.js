@@ -1,10 +1,9 @@
-// 팬 투표 중간 프로그램 (Netlify Function)
+// 팬 투표 중간 프로그램 (Vercel Function, 주소: /api/votes)
 // - GET  /api/votes                         → 선수별 ▲▼ 투표 수
 // - POST /api/votes {fighter, direction}    → 한 표 더하고, 그 선수의 새 투표 수를 돌려줌
-// 투표 수는 Upstash Redis에 저장. 비밀번호(토큰)는 Netlify 환경변수에만 둠:
+// 투표 수는 Upstash Redis에 저장. 비밀번호(토큰)는 Vercel 환경변수에만 둠:
 //   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
-
-export const config = { path: "/api/votes" };
+//   (Vercel의 Upstash 연동으로 만들면 KV_REST_API_URL, KV_REST_API_TOKEN 이름으로 들어와도 됨)
 
 // 페이지(index.html)의 선수 명단과 같아야 함. 명단에 없는 이름은 받지 않음
 const FIGHTERS = ["정한국", "카밀", "난딘에르덴", "박시원", "박어진", "문기범", "권아솔", "김정균"];
@@ -22,8 +21,8 @@ const json = (body, status = 200) =>
 
 /** Upstash REST 파이프라인: 명령 여러 개를 한 번에 보내고 결과 배열을 받음 */
 async function redis(commands) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) throw new Error("Redis 연결 정보가 없습니다 (환경변수 확인)");
   const res = await fetch(`${url.replace(/\/$/, "")}/pipeline`, {
     method: "POST",
@@ -51,7 +50,13 @@ async function getAll() {
   return Object.fromEntries(FIGHTERS.map((name) => [name, { up: u[name] ?? 0, down: d[name] ?? 0 }]));
 }
 
-async function addVote(req, context) {
+/** Vercel은 접속한 사람 IP를 x-forwarded-for 맨 앞에 넣어 줌 */
+function clientIp(req) {
+  const fwd = req.headers.get("x-forwarded-for");
+  return (fwd && fwd.split(",")[0].trim()) || req.headers.get("x-real-ip") || "unknown";
+}
+
+async function addVote(req) {
   let body;
   try {
     body = await req.json();
@@ -63,7 +68,7 @@ async function addVote(req, context) {
     return json({ error: "선수나 방향이 올바르지 않아요" }, 400);
   }
 
-  const ip = context?.ip ?? req.headers.get("x-nf-client-connection-ip") ?? "unknown";
+  const ip = clientIp(req);
   const rlKey = `rl:${ip}:${Math.floor(Date.now() / 60000)}`;
   const [hits] = await redis([["INCR", rlKey], ["EXPIRE", rlKey, "120"]]);
   if (hits > RATE_LIMIT_PER_MIN) return json({ error: "잠시 뒤 다시 눌러 주세요" }, 429);
@@ -76,13 +81,19 @@ async function addVote(req, context) {
   return json({ fighter, [direction]: Number(mine), [other]: Number(theirs) || 0 });
 }
 
-export default async (req, context) => {
+async function guard(run) {
   try {
-    if (req.method === "GET") return json(await getAll());
-    if (req.method === "POST") return await addVote(req, context);
-    return json({ error: "지원하지 않는 요청" }, 405);
+    return await run();
   } catch (e) {
     console.error(e);
     return json({ error: "투표 저장소에 연결하지 못했어요" }, 503);
   }
-};
+}
+
+export function GET() {
+  return guard(async () => json(await getAll()));
+}
+
+export function POST(req) {
+  return guard(() => addVote(req));
+}
