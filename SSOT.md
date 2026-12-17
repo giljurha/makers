@@ -112,7 +112,7 @@
 ### MVP (가장 작은 버전)
 - 무엇: 투표 되는 랭킹 페이지 (선수 랭킹을 보여 주고 바로 투표하는 한 기능짜리 웹 페이지)
 - 어디에 있나 (링크, 사진): https://makers-giljurhas-projects.vercel.app (누구나 열림. 투표 수 저장은 Vercel에 REDIS_URL을 넣은 뒤 동작)
-- 최종 MVP (2026-12-17 크루가 정함): 랭킹 서비스 `C:\letsgo\front\project_fight_ranking` (서버 `C:\letsgo\backend\fight_ranking`). ~~우선은 선수들을 보여 주는 것부터. 대진 투표 같은 아이디어는 이후에 디벨롭한다.~~ → 2026-12-17 바꿈: 핵심 기능은 대진 투표. 발표용 화면 캡처 3장: `portfolio/images/` (랭킹, 선수 목록, 프로필, 2026-12-17)
+- 최종 MVP (2026-12-17 크루가 정함): 랭킹 서비스 `C:\letsgo\front\project_fight_ranking` (서버 `C:\letsgo\backend\fight_ranking`). ~~우선은 선수들을 보여 주는 것부터. 대진 투표 같은 아이디어는 이후에 디벨롭한다.~~ → 2026-12-17 바꿈: 핵심 기능은 대진 투표. 발표용 화면 캡처 3장: `portfolio/images/` (랭킹, 선수 목록, 프로필, 2026-12-17) + 붙여봐 화면 캡처 `mvp-butyeobwa.png` (2026-12-17, 진짜 표 0표 상태). 포트폴리오 페이지: `portfolio/index.html`
 - 확인하고 싶은 것: 대진 투표가 논쟁을 부를까? (가설 3, 2026-12-17) (이전: 팬이 투표할까? 가설 2)
 - 이미 만든 것 (2026-11-26 크루가 알려 줌): 격투 랭킹 웹 서비스가 내 컴퓨터에 있다 (`C:\letsgo\front\project_fight_ranking` 화면, `C:\letsgo\backend\fight_ranking` 서버).
   - 있는 것: 체급별 랭킹(경기 결과로 점수가 오르내리는 방식), 선수 검색, 선수 프로필(전적·최근 5경기·예정 경기), 경기 일정·결과, 관리자 화면(선수 등록, 경기·결과 입력)
